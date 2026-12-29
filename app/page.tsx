@@ -6,11 +6,11 @@ type Room = { code: string; hostId: string; phase: string; board: string[]; pot:
 
 const SEATS: Record<number, { left: string; top: string }[]> = {
   1: [{ left: "50%", top: "96%" }],
-  2: [{ left: "50%", top: "96%" }, { left: "50%", top: "9%" }],
+  2: [{ left: "50%", top: "96%" }, { left: "50%", top: "13%" }],
   3: [{ left: "50%", top: "96%" }, { left: "12%", top: "28%" }, { left: "88%", top: "28%" }],
-  4: [{ left: "50%", top: "96%" }, { left: "9%", top: "52%" }, { left: "50%", top: "9%" }, { left: "91%", top: "52%" }],
+  4: [{ left: "50%", top: "96%" }, { left: "9%", top: "52%" }, { left: "50%", top: "13%" }, { left: "91%", top: "52%" }],
   5: [{ left: "50%", top: "96%" }, { left: "9%", top: "74%" }, { left: "14%", top: "24%" }, { left: "86%", top: "24%" }, { left: "91%", top: "74%" }],
-  6: [{ left: "50%", top: "96%" }, { left: "9%", top: "75%" }, { left: "9%", top: "27%" }, { left: "50%", top: "9%" }, { left: "91%", top: "27%" }, { left: "91%", top: "75%" }],
+  6: [{ left: "50%", top: "96%" }, { left: "9%", top: "75%" }, { left: "9%", top: "27%" }, { left: "50%", top: "13%" }, { left: "91%", top: "27%" }, { left: "91%", top: "75%" }],
 };
 
 const PHASE: Record<string, string> = { lobby: "Lobby", preflop: "Preflop", flop: "Flop", turn: "Turn", river: "River", showdown: "Showdown" };
@@ -179,7 +179,7 @@ export default function Home() {
           </div>
           {ordered.map(({ p, i, seat }) => (
             <div key={p.id}
-              className={`seat seat-${seat}${parseInt(SEATS[count][seat].top) < 40 ? " flip" : ""}${room.turn === i && room.phase !== "lobby" && room.phase !== "showdown" ? " turn" : ""}${p.folded ? " folded" : ""}`}
+              className={`seat seat-${seat} ${parseInt(SEATS[count][seat].left) < 40 ? "side-left" : parseInt(SEATS[count][seat].left) > 60 ? "side-right" : "side-center"}${seat === 0 ? " hero" : ""}${parseInt(SEATS[count][seat].top) < 40 ? " flip" : ""}${room.turn === i && room.phase !== "lobby" && room.phase !== "showdown" ? " turn" : ""}${p.folded ? " folded" : ""}`}
               style={SEATS[count][seat]}>
               <div className="seatCards">
                 {p.inHand && p.cards.map((c, k) => <Card key={k} c={c} small={p.id !== pid} />)}
