@@ -1,0 +1,42 @@
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#2e1065;color:#f5f3ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{background:#4c1d95;color:#fff;border:1px solid #7c3aed;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px}
+button:hover:not(:disabled){background:#5b21b6}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#0d9488;border-color:#14b8a6}button.danger{background:#991b1b;border-color:#dc2626}button.warn{background:#b45309;border-color:#f59e0b}
+button.big{font-size:18px;padding:14px 28px}
+input{background:#1e1b2e;color:#fff;border:1px solid #6d28d9;border-radius:8px;padding:10px 12px;font-size:16px;width:100%}
+.lobby{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;background:#2e1065}
+.panel{background:#3b1470;border:1px solid #6d28d9;border-radius:16px;padding:28px;max-width:400px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:center}
+.panel h1{margin:0;font-size:30px}.panel p{margin:0;color:#ddd6fe}.panel label{text-align:left;display:flex;flex-direction:column;gap:6px;color:#ddd6fe}
+.or{color:#a78bfa;font-size:13px}.error{color:#fca5a5}.error.bar{text-align:center;margin:6px}
+.dealer{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dealer svg{width:74px;height:82px}.dealer span{font-size:12px;color:#ddd6fe;background:#4c1d95;padding:2px 10px;border-radius:99px}
+.game{min-height:100dvh;display:flex;flex-direction:column;background:#2e1065}
+.game header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#240a52}
+.game header button{padding:6px 12px;font-size:13px}
+.tableWrap{flex:1;display:flex;align-items:center;justify-content:center;padding:10px}
+.table{position:relative;width:min(1100px,98vw);aspect-ratio:16/10;max-height:72dvh;background:#0f766e;border:14px solid #5b21b6;border-radius:50%/46%;box-shadow:inset 0 0 0 4px #7c3aed}
+.table .dealer{position:absolute;left:50%;top:-6%;transform:translateX(-50%);z-index:3}
+.table .dealer svg{width:64px;height:70px}
+.center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:70%}
+.pot{background:#240a52;padding:6px 18px;border-radius:99px;font-weight:700;font-size:18px}
+.board{display:flex;gap:8px;justify-content:center}
+.card{width:64px;height:93px;border-radius:6px;background:#fff;object-fit:contain}
+.card.small{width:42px;height:61px}
+.card.back{background:#6d28d9;border:3px solid #fff;outline:2px solid #6d28d9;background-image:radial-gradient(circle,#a78bfa 2px,transparent 2.5px);background-size:12px 12px}
+.card.empty{background:rgba(255,255,255,.14);border:2px dashed rgba(255,255,255,.35)}
+.winner{background:#f59e0b;color:#1c1005;font-weight:700;padding:6px 16px;border-radius:99px;text-align:center}
+.seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2}
+.seatCards{display:flex;gap:4px}
+.seatBox{background:#240a52;border:2px solid #6d28d9;border-radius:10px;padding:5px 12px;display:flex;flex-direction:column;align-items:center;font-size:13px;white-space:nowrap}
+.seatBox em{color:#fbbf24;font-style:normal;font-weight:700}
+.seat.turn .seatBox{border-color:#f59e0b;background:#3b1470}
+.seat.folded{opacity:.45}
+.controls{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:14px;background:#240a52;min-height:72px}
+.controls input[type=range]{width:180px;padding:0}.controls input[type=number]{width:90px}
+.log{padding:8px 16px;color:#c4b5fd;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+@media(max-width:640px){
+ .table{aspect-ratio:4/5;max-height:none;border-width:9px}
+ .card{width:46px;height:67px}.card.small{width:32px;height:47px}
+ .seatBox{font-size:11px;padding:4px 8px}.table .dealer svg{width:50px;height:55px}
+ .pot{font-size:15px}.controls input[type=range]{width:120px}
+}
