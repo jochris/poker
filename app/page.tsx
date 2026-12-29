@@ -12,16 +12,7 @@ const SEATS = [
 function Dealer() {
   return (
     <div className="dealer" title="Bandar">
-      <svg viewBox="0 0 100 110" aria-label="Bandar">
-        <path d="M20 110 Q22 72 50 70 Q78 72 80 110 Z" fill="#7c3aed" />
-        <path d="M38 74 L50 96 L62 74 L56 70 L50 80 L44 70 Z" fill="#f5f3ff" />
-        <circle cx="50" cy="42" r="24" fill="#f2c9a4" />
-        <path d="M24 44 Q22 12 50 12 Q78 12 76 44 Q74 24 50 22 Q26 24 24 44Z" fill="#2b2118" />
-        <path d="M24 40 Q20 78 30 88 L36 60Z M76 40 Q80 78 70 88 L64 60Z" fill="#2b2118" />
-        <circle cx="41" cy="44" r="2.6" fill="#1f2937" /><circle cx="59" cy="44" r="2.6" fill="#1f2937" />
-        <path d="M43 56 Q50 61 57 56" stroke="#b45309" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <circle cx="50" cy="13" r="4" fill="#fbbf24" />
-      </svg>
+      <img src="/assets/dealer.webp" alt="Bandar" draggable={false} />
       <span>Bandar</span>
     </div>
   );
