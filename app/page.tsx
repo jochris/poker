@@ -4,10 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type P = { id: string; name: string; chips: number; bet: number; folded: boolean; allIn: boolean; lastAction: string; inHand: boolean; cards: string[] };
 type Room = { code: string; hostId: string; phase: string; board: string[]; pot: number; currentBet: number; minRaise: number; turn: number; dealer: number; handNo: number; winners: { id: string; name: string; amount: number; hand: string }[]; log: string[]; players: P[] };
 
-const SEATS = [
-  { left: "50%", top: "88%" }, { left: "12%", top: "72%" }, { left: "10%", top: "30%" },
-  { left: "50%", top: "14%" }, { left: "90%", top: "30%" }, { left: "88%", top: "72%" },
-];
+const SEATS: Record<number, { left: string; top: string }[]> = {
+  1: [{ left: "50%", top: "95%" }],
+  2: [{ left: "50%", top: "95%" }, { left: "50%", top: "10%" }],
+  3: [{ left: "50%", top: "95%" }, { left: "11%", top: "29%" }, { left: "89%", top: "29%" }],
+  4: [{ left: "50%", top: "95%" }, { left: "8%", top: "52%" }, { left: "50%", top: "10%" }, { left: "92%", top: "52%" }],
+  5: [{ left: "50%", top: "95%" }, { left: "8%", top: "73%" }, { left: "13%", top: "25%" }, { left: "87%", top: "25%" }, { left: "92%", top: "73%" }],
+  6: [{ left: "50%", top: "95%" }, { left: "8%", top: "74%" }, { left: "8%", top: "27%" }, { left: "50%", top: "10%" }, { left: "92%", top: "27%" }, { left: "92%", top: "74%" }],
+};
 
 function Dealer() {
   return (
@@ -83,7 +87,8 @@ export default function Home() {
     </main>
   );
 
-  const ordered = room.players.map((p, i) => ({ p, i, seat: (i - meIdx + room.players.length) % 6 }));
+  const count = room.players.length;
+  const ordered = room.players.map((p, i) => ({ p, i, seat: (i - meIdx + count) % count }));
   return (
     <main className="game">
       <header>
@@ -95,22 +100,23 @@ export default function Home() {
       </header>
       {error && <p className="error bar">{error}</p>}
       <section className="tableWrap">
-        <div className="table">
+        <div className={`table players-${count}`}>
+          <div className="tableFelt"><div className="feltLogo"><span>A</span><small>ASTRALUNE POKER</small></div></div>
           <Dealer />
           <div className="center">
             <div className="pot">Pot {room.pot}</div>
             <div className="board">
               {room.board.map((c, i) => <Card key={i} c={c} />)}
-              {Array.from({ length: 5 - room.board.length }).map((_, i) => <div key={i} className="card empty" />)}
+              
             </div>
             {room.phase === "showdown" && room.winners.map(w => <div key={w.id} className="winner">{w.name} menang {w.amount} ({w.hand})</div>)}
             {room.phase === "lobby" && <div className="winner">Menunggu pemain, bagikan kode {room.code}</div>}
           </div>
           {ordered.map(({ p, i, seat }) => (
-            <div key={p.id} className={`seat ${room.turn === i ? "turn" : ""} ${p.folded ? "folded" : ""}`} style={SEATS[seat]}>
+            <div key={p.id} className={`seat seat-${seat} ${parseInt(SEATS[count][seat].top) < 40 ? "flip" : ""} ${room.turn === i ? "turn" : ""} ${p.folded ? "folded" : ""}`} style={SEATS[count][seat]}>
               <div className="seatCards">{p.inHand && p.cards.map((c, k) => <Card key={k} c={c} small={p.id !== pid} />)}</div>
               <div className="seatBox">
-                <b>{p.name}{p.id === pid ? " (kamu)" : ""}{room.dealer === i ? " D" : ""}</b>
+                <b><i className="avatar">{p.name.slice(0,1).toUpperCase()}</i>{p.name}{p.id === pid ? " (kamu)" : ""}{room.dealer === i ? " D" : ""}</b>
                 <span>{p.chips} chip{p.bet ? ` | bet ${p.bet}` : ""}</span>
                 {p.lastAction && <em>{p.lastAction}</em>}
               </div>
