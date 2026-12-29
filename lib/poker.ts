@@ -2,11 +2,12 @@ export type Phase = "lobby" | "preflop" | "flop" | "turn" | "river" | "showdown"
 export interface Player {
   id: string; name: string; chips: number; bet: number; totalBet: number;
   folded: boolean; allIn: boolean; cards: string[]; lastAction: string; acted: boolean; inHand: boolean;
+  isBot: boolean; aggression: number;
 }
 export interface Room {
   code: string; hostId: string; players: Player[]; phase: Phase; board: string[]; deck: string[];
   currentBet: number; minRaise: number; turn: number; dealer: number; handNo: number;
-  winners: { id: string; name: string; amount: number; hand: string }[]; log: string[]; updatedAt: number;
+  winners: { id: string; name: string; amount: number; hand: string }[]; log: string[]; updatedAt: number; botActAt: number;
 }
 const RANKS = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
 const SUITS = ["S","H","D","C"];
@@ -18,10 +19,10 @@ function shuffledDeck(): string[] {
   return d;
 }
 export function newRoom(code: string, hostId: string, name: string): Room {
-  return { code, hostId, players: [newPlayer(hostId, name)], phase: "lobby", board: [], deck: [], currentBet: 0, minRaise: BB, turn: -1, dealer: -1, handNo: 0, winners: [], log: [`${name} membuat room`], updatedAt: Date.now() };
+  return { code, hostId, players: [newPlayer(hostId, name)], phase: "lobby", board: [], deck: [], currentBet: 0, minRaise: BB, turn: -1, dealer: -1, handNo: 0, winners: [], log: [`${name} membuat room`], updatedAt: Date.now(), botActAt: 0 };
 }
 export function newPlayer(id: string, name: string): Player {
-  return { id, name: name.slice(0, 20) || "Player", chips: START_CHIPS, bet: 0, totalBet: 0, folded: false, allIn: false, cards: [], lastAction: "", acted: false, inHand: false };
+  return { id, name: name.slice(0, 20) || "Player", chips: START_CHIPS, bet: 0, totalBet: 0, folded: false, allIn: false, cards: [], lastAction: "", acted: false, inHand: false, isBot: false, aggression: 1 };
 }
 const active = (r: Room) => r.players.filter(p => p.inHand && !p.folded);
 const canAct = (p: Player) => p.inHand && !p.folded && !p.allIn && p.chips > 0;
@@ -170,6 +171,115 @@ function showdown(r: Room) {
   r.winners = [...wins.entries()].map(([id, w]) => ({ id, name: r.players.find(p => p.id === id)!.name, amount: w.amount, hand: w.hand }));
   for (const w of r.winners) r.log.unshift(`${w.name} menang ${w.amount} (${w.hand})`);
 }
+
+// ---------- Bots ----------
+const BOT_NAMES = ["Raka", "Sinta", "Bimo", "Nadia", "Dimas", "Putri", "Fajar", "Laras"];
+export function addBot(r: Room): string | null {
+  if (r.players.length >= 6) return "Meja penuh (maks 6 pemain)";
+  if (r.phase !== "lobby" && r.phase !== "showdown") return "Bot hanya bisa ditambah di antara hand";
+  const used = new Set(r.players.map(p => p.name));
+  const base = BOT_NAMES.find(n => !used.has(`Bot ${n}`)) || `Bot ${r.players.length + 1}`;
+  const bot = newPlayer(`bot-${Math.random().toString(36).slice(2, 10)}`, base.startsWith("Bot ") ? base : `Bot ${base}`);
+  bot.isBot = true;
+  bot.aggression = 0.75 + Math.random() * 0.7;
+  r.players.push(bot);
+  r.log.unshift(`${bot.name} bergabung`);
+  return null;
+}
+export function fillBots(r: Room): string | null {
+  if (r.phase !== "lobby" && r.phase !== "showdown") return "Bot hanya bisa ditambah di antara hand";
+  if (r.players.length >= 6) return "Meja penuh (maks 6 pemain)";
+  while (r.players.length < 6) { const e = addBot(r); if (e) return e; }
+  return null;
+}
+export function removeBot(r: Room): string | null {
+  if (r.phase !== "lobby" && r.phase !== "showdown") return "Bot hanya bisa dihapus di antara hand";
+  const i = r.players.map((p, idx) => ({ p, idx })).filter(x => x.p.isBot).pop()?.idx;
+  if (i === undefined) return "Tidak ada bot di meja";
+  r.log.unshift(`${r.players[i].name} keluar`);
+  r.players.splice(i, 1);
+  if (r.dealer >= r.players.length) r.dealer = r.players.length - 1;
+  return null;
+}
+
+function handStrength(p: Player, board: string[]): number {
+  const [a, b] = p.cards.map(rankVal).sort((x, y) => y - x);
+  const suited = suitOf(p.cards[0]) === suitOf(p.cards[1]);
+  if (board.length === 0) {
+    if (a === b) return Math.min(0.95, 0.52 + a / 32);
+    let s = (a + b - 4) / 48;
+    if (a === 14) s += 0.14;
+    if (suited) s += 0.05;
+    if (a - b === 1) s += 0.04;
+    if (a - b === 2) s += 0.02;
+    return Math.max(0.05, Math.min(0.82, s));
+  }
+  const all = [...p.cards, ...board];
+  let cat: number;
+  if (all.length >= 7) cat = eval7(all).score[0];
+  else if (all.length === 6) {
+    cat = Math.max(...all.map((_, i) => eval5(all.filter((_, k) => k !== i))[0]));
+  } else cat = eval5(all)[0];
+  let s = [0.16, 0.46, 0.68, 0.8, 0.88, 0.92, 0.97, 0.99, 1][cat];
+  if (cat === 1) s += (a - 7) / 100;
+  if (cat === 0) s += a / 120;
+  const suitCounts = new Map<string, number>();
+  for (const c of all) suitCounts.set(suitOf(c), (suitCounts.get(suitOf(c)) || 0) + 1);
+  if (cat < 5 && [...suitCounts.values()].some(n => n === 4)) s += 0.13;
+  const ranks = new Set(all.map(rankVal));
+  if (ranks.has(14)) ranks.add(1);
+  let run = 0, bestRun = 0;
+  for (let v = 1; v <= 14; v++) { run = ranks.has(v) ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
+  if (cat < 4 && bestRun === 4) s += 0.1;
+  return Math.max(0.03, Math.min(1, s));
+}
+
+function botMove(r: Room, p: Player) {
+  const toCall = r.currentBet - p.bet;
+  const strength = handStrength(p, r.board) + (Math.random() - 0.5) * 0.08;
+  const agg = p.aggression;
+  const bluff = Math.random() < 0.03;
+  const maxTo = p.bet + p.chips;
+  const raiseTo = (target: number) => {
+    const t = Math.min(maxTo, Math.max(r.currentBet + r.minRaise, Math.round(target / 10) * 10));
+    if (t > r.currentBet) return act(r, p.id, t >= maxTo ? "allin" : "raise", t);
+    return null;
+  };
+  if (toCall <= 0) {
+    if ((strength > 0.68 / agg || bluff) && maxTo > r.currentBet && Math.random() < 0.8) {
+      const bet = Math.max(BB * 2, Math.round(pot(r) * (0.5 + strength * 0.6) * agg / 10) * 10);
+      if (!raiseTo(p.bet + bet)) return;
+    }
+    act(r, p.id, "check"); return;
+  }
+  const callFrac = toCall / Math.max(1, p.chips + toCall);
+  if (strength > 0.82 || (bluff && toCall <= BB * 4)) {
+    if (maxTo > r.currentBet && Math.random() < 0.85 && !raiseTo(r.currentBet + Math.max(r.minRaise, pot(r) * 0.6 * agg))) return;
+    act(r, p.id, "call"); return;
+  }
+  if (strength > 0.66 && maxTo > r.currentBet && Math.random() < 0.3 * agg) {
+    if (!raiseTo(r.currentBet + r.minRaise)) return;
+  }
+  const potOdds = toCall / Math.max(1, pot(r) + toCall);
+  if (strength > potOdds + 0.18 || (strength > 0.4 && callFrac < 0.06) || toCall <= BB && strength > 0.32) {
+    act(r, p.id, "call"); return;
+  }
+  act(r, p.id, "fold");
+}
+
+export function tickBots(r: Room) {
+  if (r.phase === "lobby" || r.phase === "showdown") { r.botActAt = 0; return; }
+  const p = r.players[r.turn];
+  if (!p?.isBot) { r.botActAt = 0; return; }
+  const now = Date.now();
+  if (!r.botActAt) { r.botActAt = now + 800; return; }
+  if (now < r.botActAt) return;
+  r.botActAt = 0;
+  botMove(r, p);
+  const next = r.players[r.turn];
+  if (next?.isBot && (r.phase as Phase) !== "showdown") r.botActAt = Date.now() + 800;
+}
+
 export function view(r: Room, playerId: string) {
   const reveal = r.phase === "showdown" && r.board.length === 5;
   return {
@@ -178,7 +288,7 @@ export function view(r: Room, playerId: string) {
     handNo: r.handNo, winners: r.winners, log: r.log.slice(0, 12), blinds: [SB, BB],
     players: r.players.map(p => ({
       id: p.id, name: p.name, chips: p.chips, bet: p.bet, totalBet: p.totalBet, folded: p.folded,
-      allIn: p.allIn, lastAction: p.lastAction, inHand: p.inHand,
+      allIn: p.allIn, lastAction: p.lastAction, inHand: p.inHand, isBot: p.isBot,
       cards: p.id === playerId || (reveal && !p.folded && p.inHand) ? p.cards : p.cards.map(() => "back"),
     })),
   };

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Room, newRoom, newPlayer, startHand, act, view } from "@/lib/poker";
+import { Room, newRoom, newPlayer, startHand, act, view, addBot, fillBots, removeBot, tickBots } from "@/lib/poker";
 
 export const dynamic = "force-dynamic";
 // In-memory store: cocok untuk room kecil di Vercel, state hilang saat instance restart / beda instance.
@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
   const pid = req.nextUrl.searchParams.get("playerId") || "";
   const room = rooms.get(c);
   if (!room) return err("Room tidak ditemukan (mungkin server restart, buat room baru)", 404);
+  tickBots(room);
   return NextResponse.json(view(room, pid));
 }
 
@@ -41,6 +42,10 @@ export async function POST(req: NextRequest) {
       room.players.push(newPlayer(playerId, String(name || "Player")));
       room.log.unshift(`${name || "Player"} bergabung`);
     }
+  } else if (action === "addBot" || action === "fillBots" || action === "removeBot") {
+    if (room.hostId !== playerId) return err("Hanya host yang bisa mengatur bot");
+    const e = action === "addBot" ? addBot(room) : action === "fillBots" ? fillBots(room) : removeBot(room);
+    if (e) return err(e);
   } else if (action === "start") {
     if (!room.players.some(p => p.id === playerId)) return err("Kamu belum di room ini");
     const e = startHand(room); if (e) return err(e);
@@ -53,8 +58,9 @@ export async function POST(req: NextRequest) {
       else p.folded = true;
     }
     room.players = room.players.filter(p => p.id !== playerId);
-    if (room.hostId === playerId && room.players[0]) room.hostId = room.players[0].id;
-    if (!room.players.length) rooms.delete(c);
+    if (room.hostId === playerId) room.hostId = (room.players.find(p => !p.isBot) || room.players[0])?.id || "";
+    if (!room.players.some(p => !p.isBot)) { rooms.delete(c); return NextResponse.json({ left: true }); }
   } else return err("Action tidak dikenal");
+  tickBots(room);
   return NextResponse.json(view(room, playerId));
 }

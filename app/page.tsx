@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type P = { id: string; name: string; chips: number; bet: number; folded: boolean; allIn: boolean; lastAction: string; inHand: boolean; cards: string[] };
+type P = { id: string; name: string; chips: number; bet: number; folded: boolean; allIn: boolean; lastAction: string; inHand: boolean; isBot: boolean; cards: string[] };
 type Room = { code: string; hostId: string; phase: string; board: string[]; pot: number; currentBet: number; minRaise: number; turn: number; dealer: number; handNo: number; winners: { id: string; name: string; amount: number; hand: string }[]; log: string[]; players: P[] };
 
 const SEATS: Record<number, { left: string; top: string }[]> = {
@@ -30,6 +30,7 @@ const I = {
   play: "M6 4l14 8-14 8z",
   x: "M18 6 6 18 M6 6l12 12",
   chip: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+  bot: "M12 8V4 M8 4h8 M5 10h14v9H5z M9 14h.01 M15 14h.01 M9.5 17.5h5",
 };
 
 function Dealer({ compact }: { compact?: boolean }) {
@@ -81,7 +82,7 @@ export default function Home() {
     const t = setInterval(async () => {
       const res = await fetch(`/api/room?code=${room.code}&playerId=${pid}`, { cache: "no-store" });
       if (res.ok) setRoom(await res.json());
-    }, 1000);
+    }, 800);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room?.code, pid]);
@@ -103,9 +104,9 @@ export default function Home() {
         <section className="lobbyIntro">
           <div className="brand"><span className="brandMark">A</span><span>Astralune Poker</span></div>
           <h1>Texas Holdem bareng teman.</h1>
-          <p>Buat room, bagikan kodenya, main 2 sampai 6 pemain. Chip virtual, blind 10/20, mulai 1000 chip.</p>
+          <p>Buat room, bagikan kodenya, main 2 sampai 6 pemain, atau sendiri lawan bot. Chip virtual, blind 10/20, mulai 1000 chip.</p>
           <ul className="facts">
-            <li><Icon d={I.users} /> 2-6 pemain per room</li>
+            <li><Icon d={I.users} /> 2-6 pemain per room, bisa isi bot</li>
             <li><Icon d={I.chip} /> Chip virtual, tanpa uang asli</li>
             <li><Icon d={I.play} /> Langsung main di browser</li>
           </ul>
@@ -186,7 +187,7 @@ export default function Home() {
               <div className="seatBox">
                 <span className="avatar">{p.name.slice(0, 1).toUpperCase()}</span>
                 <span className="seatText">
-                  <b>{p.name}{p.id === pid ? " (kamu)" : ""}</b>
+                  <b>{p.name}{p.id === pid ? " (kamu)" : ""}{p.isBot && <span className="botTag">Bot</span>}</b>
                   <span>{p.chips} chip{p.allIn ? " · all-in" : ""}</span>
                 </span>
                 {room.dealer === i && <span className="dealerBtn" title="Dealer">D</span>}
@@ -204,10 +205,23 @@ export default function Home() {
 
       <section className="controls">
         {(room.phase === "lobby" || room.phase === "showdown") && (
-          <button className="btn primary startBtn" disabled={room.players.length < 2} onClick={() => call({ action: "start", code: room.code })}>
-            <Icon d={I.play} size={15} />
-            {room.phase === "lobby" ? `Mulai · ${room.players.length}/6 pemain` : "Hand berikutnya"}
-          </button>
+          <div className="startRow">
+            {room.hostId === pid && room.players.length < 6 && (
+              <button className="btn" onClick={() => call({ action: "addBot", code: room.code })}>
+                <Icon d={I.bot} size={15} /> Tambah Bot
+              </button>
+            )}
+            {room.hostId === pid && room.players.length < 6 && (
+              <button className="btn" onClick={() => call({ action: "fillBots", code: room.code })}>Isi Meja</button>
+            )}
+            {room.hostId === pid && room.players.some(p => p.isBot) && (
+              <button className="btn" onClick={() => call({ action: "removeBot", code: room.code })}>Hapus Bot</button>
+            )}
+            <button className="btn primary startBtn" disabled={room.players.length < 2} onClick={() => call({ action: "start", code: room.code })}>
+              <Icon d={I.play} size={15} />
+              {room.phase === "lobby" ? `Mulai · ${room.players.length}/6 pemain` : "Hand berikutnya"}
+            </button>
+          </div>
         )}
         {myTurn && me && (
           <div className="actionBar">

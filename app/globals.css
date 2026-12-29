@@ -203,3 +203,7 @@ input:focus{outline:2px solid #fafafa;outline-offset:1px}
   .players-6 .seat-4{left:82%!important;top:27%!important}
   .players-6 .seat-5{left:82%!important;top:77%!important}
 }
+
+.startRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.botTag{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid #3f3f46;border-radius:999px;font-size:10px;font-weight:600;color:#a1a1aa;vertical-align:1px}
+@media (max-width:640px){.startRow .btn{padding:10px 12px;font-size:13px}.startRow .startBtn{padding:11px 16px}}

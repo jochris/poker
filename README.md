@@ -10,3 +10,5 @@ Catatan: state room disimpan in-memory di server (polling API). Di Vercel server
 Jalankan: npm install && npm run dev
 
 Assets: cards public domain Vector-Playing-Cards. Dealer and casino table background generated original artwork for this project, no third party stock. Searched CC0 sources first, no suitable licensed dealer character found.
+
+Host bisa menambah bot (Tambah Bot / Isi Meja) di lobby atau di antara hand, jadi bisa main sendiri lawan bot atau campuran teman + bot. Bot rebuy otomatis kalau chip habis.
